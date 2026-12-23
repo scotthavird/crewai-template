@@ -3,7 +3,7 @@
 Showcased patterns (top-to-bottom):
 - @CrewBase + YAML config
 - @before_kickoff input transformation
-- Per-agent LLM right-sizing (Gemini Flash / Sonnet 4.6 / Opus 4.7)
+- Per-agent LLM right-sizing (Gemini Flash-Lite / Sonnet 5 / Opus 5)
 - BaseTool subclass (WebScraperTool, DataAnalyzerTool) and @tool decorator (word_count)
 - SerperDevTool web search wired into the researcher
 - async_execution=True on the research task (intra-crew parallelism)
@@ -60,15 +60,18 @@ class CrewaiTemplate:
     # Each agent is right-sized to its workload. If the relevant API key
     # isn't set, the agent falls back to the env-default `MODEL` so the
     # template still runs with only `OPENAI_API_KEY`.
+    #
+    # No `temperature` here: Claude Opus 5 and Sonnet 5 reject it with a 400,
+    # and Gemini 3.5 has dropped sampling parameters.
 
     @agent
     def researcher(self) -> Agent:
         # Cheap + fast: the researcher does many tool calls. Tool-calling
         # latency dominates token cost here, so a lightweight model wins.
         researcher_llm = (
-            LLM(model="gemini/gemini-2.5-flash", temperature=0.4)
+            LLM(model="gemini/gemini-3.5-flash-lite")
             if os.getenv("GEMINI_API_KEY")
-            else None  # falls back to env MODEL (default openai/gpt-4.1-mini)
+            else None  # falls back to env MODEL (default openai/gpt-6-luna)
         )
         return Agent(
             config=self.agents_config["researcher"],  # type: ignore[index]
@@ -80,14 +83,10 @@ class CrewaiTemplate:
     @agent
     def analyst(self) -> Agent:
         # Quality + structured output: the analyst converts messy notes into
-        # a Pydantic AnalysisReport. Sonnet 4.6 leads on schema-fidelity;
-        # `reasoning_effort="medium"` gives the analytical pass more headroom.
+        # a Pydantic AnalysisReport. Sonnet 5 thinks adaptively by default and
+        # crewAI uses its native structured outputs.
         analyst_llm = (
-            LLM(
-                model="anthropic/claude-sonnet-4-6",
-                temperature=0.3,
-                reasoning_effort="medium",
-            )
+            LLM(model="anthropic/claude-sonnet-5")
             if os.getenv("ANTHROPIC_API_KEY")
             else None  # falls back to env MODEL
         )
@@ -101,10 +100,10 @@ class CrewaiTemplate:
     @agent
     def editor(self) -> Agent:
         # Long-form writing + 1M context: the editor consumes the full
-        # research dump + analyst report. Opus 4.7's 1M context handles
+        # research dump + analyst report. Opus 5's 1M context handles
         # this without truncation. `reasoning=True` adds a planning pass.
         editor_llm = (
-            LLM(model="anthropic/claude-opus-4-7", temperature=0.5)
+            LLM(model="anthropic/claude-opus-5")
             if os.getenv("ANTHROPIC_API_KEY")
             else None  # falls back to env MODEL
         )

@@ -6,14 +6,36 @@ import os
 import pytest
 
 
-def test_crew_assembles():
-    """Build the crew without kicking off — catches wiring/import regressions."""
+FALLBACK = "gpt-6-luna"
+GEMINI = "gemini-3.5-flash-lite"
+SONNET = "claude-sonnet-5"
+OPUS = "claude-opus-5"
+
+
+@pytest.mark.parametrize(
+    ("keys", "models"),
+    [
+        pytest.param(["OPENAI_API_KEY"], [FALLBACK, FALLBACK, FALLBACK], id="openai"),
+        pytest.param(["OPENAI_API_KEY", "GEMINI_API_KEY"], [GEMINI, FALLBACK, FALLBACK], id="gemini"),
+        pytest.param(["OPENAI_API_KEY", "ANTHROPIC_API_KEY"], [FALLBACK, SONNET, OPUS], id="anthropic"),
+        pytest.param(
+            ["OPENAI_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY"], [GEMINI, SONNET, OPUS], id="all"
+        ),
+    ],
+)
+def test_crew_assembles(monkeypatch, keys, models):
+    """Build the crew without kicking off, once per provider path, with dummy keys."""
     from crewai_template.crew import CrewaiTemplate
 
-    instance = CrewaiTemplate()
-    crew = instance.crew()
+    monkeypatch.setenv("MODEL", f"openai/{FALLBACK}")
+    for key in keys:
+        monkeypatch.setenv(key, "dummy")
 
-    assert len(crew.agents) == 3, f"expected 3 agents, got {len(crew.agents)}"
+    crew = CrewaiTemplate().crew()
+
+    assert [agent.llm.model for agent in crew.agents] == models
+    # The Claude and Gemini models in crew.py reject or ignore sampling parameters.
+    assert all(agent.llm.temperature is None for agent in crew.agents)
     assert len(crew.tasks) == 3, f"expected 3 tasks, got {len(crew.tasks)}"
     assert crew.memory is True
 

@@ -1,6 +1,11 @@
 # crewAI Template
 
-An opinionated, modern starter for **crewAI 1.14+**. Clone, set an API key,
+[![CI](https://github.com/scotthavird/crewai-template/actions/workflows/ci.yml/badge.svg)](https://github.com/scotthavird/crewai-template/actions/workflows/ci.yml)
+
+**Last tested with crewAI 1.15.54** (2026-12-23). CI re-tests against the newest
+release every week and opens an issue if it breaks.
+
+An opinionated, modern starter for **crewAI 1.15+**. Clone, set an API key,
 run one command — and you get every canonical pattern an engineer needs to
 ship a real multi-agent app.
 
@@ -17,13 +22,13 @@ with the patterns you'd otherwise spend a week stitching from the docs:
 | 🔎 | `SerperDevTool` web search wired into the researcher | `crew.py:researcher` |
 | 📚 | `TextFileKnowledgeSource` from `knowledge/` with explicit embedder | `crew.py:crew` |
 | 🧠 | Crew memory (short-term + long-term + entity + contextual) | `crew.py:crew` |
-| 🎯 | **Per-agent LLM right-sizing** — Gemini Flash / Sonnet 4.6 / Opus 4.7 | `crew.py:agents` |
+| 🎯 | **Per-agent LLM right-sizing** — Gemini Flash-Lite / Sonnet 5 / Opus 5 | `crew.py:agents` |
 | 🧱 | `output_pydantic=AnalysisReport` structured output | `crew.py:analysis_task` |
 | 🛡️ | Function `guardrail=` with retries on the report task | `crew.py:report_task` |
 | ⚡ | `async_execution=True` for intra-crew parallelism | `crew.py:research_task` |
 | 📡 | Console `EventListener` printing task start/complete | `src/crewai_template/observability.py` |
 | 🔌 | Commented MCP block (stdio transport, ready to enable) | `crew.py` (bottom) |
-| ✅ | `pytest` suite (tools, guardrails, gated smoke test) | `tests/` |
+| ✅ | `pytest` suite (tools, guardrails, every provider path, gated live run) + weekly CI | `tests/`, `.github/workflows/ci.yml` |
 
 Everything runs inside Docker so the experience is identical on any machine.
 
@@ -55,25 +60,25 @@ When it finishes you'll have a `report.md` written by the editor agent, a
   ┌────────────┐  context   ┌────────────┐   context    ┌────────────┐
   │ researcher │ ─────────▶ │  analyst   │ ───────────▶ │   editor   │
   └────────────┘            └────────────┘              └────────────┘
-   gemini-2.5-flash         claude-sonnet-4-6            claude-opus-4-7
+   gemini-3.5-flash-lite    claude-sonnet-5              claude-opus-5
    SerperDev + scraper      DataAnalyzer (BaseTool)      reasoning=True
-   word_count (@tool)       reasoning_effort=medium      output_file
-   async_execution=True     output_pydantic=Report       guardrail + retries
+   word_count (@tool)       output_pydantic=Report       output_file
+   async_execution=True                                  guardrail + retries
 ```
 
 Each agent's model is **right-sized to its workload**:
 
-- **researcher** — `gemini/gemini-2.5-flash` (cheap, fast, tool-call-heavy).
+- **researcher** — `gemini/gemini-3.5-flash-lite` (cheap, fast, tool-call-heavy).
   Falls back to the env `MODEL` if `GEMINI_API_KEY` is unset.
-- **analyst** — `anthropic/claude-sonnet-4-6` with `reasoning_effort="medium"`,
-  best-in-class for the `output_pydantic=AnalysisReport` schema-fidelity work.
+- **analyst** — `anthropic/claude-sonnet-5`, using native structured outputs for
+  the `output_pydantic=AnalysisReport` schema-fidelity work.
   Falls back to the env `MODEL` if `ANTHROPIC_API_KEY` is unset.
-- **editor** — `anthropic/claude-opus-4-7` (1M context handles the full
+- **editor** — `anthropic/claude-opus-5` (1M context handles the full
   upstream research dump without truncation), `reasoning=True` for a planning
   pass, and a `guardrail=` that retries up to 2× on too-short/unstructured
   output. Falls back to the env `MODEL` if `ANTHROPIC_API_KEY` is unset.
 
-The default `MODEL=openai/gpt-4.1-mini` is the cheap-fast fallback that
+The default `MODEL=openai/gpt-6-luna` is the cheap-fast fallback that
 keeps the template runnable with only `OPENAI_API_KEY`. Setting
 `ANTHROPIC_API_KEY` is the highest-impact upgrade — it activates two of
 three agents.
@@ -103,7 +108,7 @@ All commands run **inside the container** (`docker compose run --rm crew …`):
 |---|---|
 | `crewai install` | `uv sync` the project's deps |
 | `crewai run` | Auto-detects crew vs flow from `pyproject.toml` and runs |
-| `crewai test -n 3 -m gpt-4o-mini` | LLM-judge eval; prints per-task & avg scores |
+| `crewai test -n 3 -m gpt-6-luna` | LLM-judge eval; prints per-task & avg scores |
 | `crewai train -n 5 -f trained.pkl` | HITL training loop |
 | `crewai replay -t <task_id>` | Re-run from a stored task |
 | `crewai log-tasks-outputs` | Dump last kickoff's task outputs (for replay) |
@@ -114,7 +119,7 @@ All commands run **inside the container** (`docker compose run --rm crew …`):
 ## Tests
 
 ```bash
-docker compose run --rm crew pytest                    # tool + guardrail unit tests
+docker compose run --rm crew pytest                    # unit + provider tests, no real keys
 RUN_INTEGRATION=1 docker compose run --rm crew pytest  # also hit a real LLM
 ```
 

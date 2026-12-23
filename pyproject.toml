@@ -5,7 +5,9 @@ description = "Modern crewAI starter template — agents, tasks, flows, knowledg
 authors = [{ name = "Your Name", email = "you@example.com" }]
 requires-python = ">=3.10,<3.14"
 dependencies = [
-    "crewai[tools]>=1.14,<2",
+    # anthropic / google-genai: crewAI's native providers for the per-agent
+    # models in crew.py. Without them, setting either API key crashes the crew.
+    "crewai[anthropic,google-genai,tools]>=1.15.54,<2",
     "pydantic>=2.11",
     "requests>=2.31.0",
     "beautifulsoup4>=4.12.0",

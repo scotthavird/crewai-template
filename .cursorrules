@@ -30,7 +30,7 @@ docker compose run --rm crew pytest
 RUN_INTEGRATION=1 docker compose run --rm crew pytest
 
 # Other crewAI CLI commands
-docker compose run --rm crew crewai test -n 3 -m gpt-4o-mini
+docker compose run --rm crew crewai test -n 3 -m gpt-6-luna
 docker compose run --rm crew crewai train -n 5 -f trained.pkl
 docker compose run --rm crew crewai replay -t <task_id>
 docker compose run --rm crew crewai reset-memories --all
