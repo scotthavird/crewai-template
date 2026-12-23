@@ -5,7 +5,7 @@ CLI cheatsheet (run inside the container — `docker compose run --rm crew …`)
     crewai install              # uv sync the project's deps
     crewai run                  # invokes run() below; default topic = OpenCV
     crewai train -n 5 -f t.pkl  # HITL training loop
-    crewai test -n 3 -m gpt-4o  # LLM-judge evaluation across N runs
+    crewai test -n 3 -m gpt-6-luna  # LLM-judge evaluation across N runs
     crewai replay -t <task_id>  # re-run starting from a stored task
     crewai reset-memories --all # wipe short/long/entity memory
     crewai chat                 # interactive REPL with the crew
