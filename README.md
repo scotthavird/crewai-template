@@ -109,7 +109,7 @@ All commands run **inside the container** (`docker compose run --rm crew …`):
 | `crewai install` | `uv sync` the project's deps |
 | `crewai run` | Auto-detects crew vs flow from `pyproject.toml` and runs |
 | `crewai test -n 3 -m gpt-6-luna` | LLM-judge eval; prints per-task & avg scores |
-| `crewai train -n 5 -f trained.pkl` | HITL training loop |
+| `crewai train -n 5 -f trained.json` | HITL training loop; saves its results as readable JSON |
 | `crewai replay -t <task_id>` | Re-run from a stored task |
 | `crewai log-tasks-outputs` | Dump last kickoff's task outputs (for replay) |
 | `crewai reset-memories --all` | Wipe short/long/entity memory |
