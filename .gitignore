@@ -10,7 +10,9 @@ __pycache__/
 # Runtime artifacts
 db/
 report.md
-trained.pkl
+trained.json
+trained_agents_data.json
+training_data.json
 *.bak
 
 # Python build / cache
