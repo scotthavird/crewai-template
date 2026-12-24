@@ -17,7 +17,7 @@ with the patterns you'd otherwise spend a week stitching from the docs:
 |  | Pattern | Where |
 |---|---|---|
 | 🧩 | `@CrewBase` + YAML config + `@before_kickoff` / `@after_kickoff` | `src/crewai_template/crew.py` |
-| 🛣️ | **Flow** with `Flow[State]`, `@start`, `@listen`, `@router` | `examples/flow/article_flow.py` |
+| 🛣️ | **Flow** with `Flow[State]`, `@start`, `@listen`, `@router`, and state saved with `@persist` | `examples/flow/article_flow.py` |
 | 🛠️ | Custom `BaseTool` subclass **and** `@tool` decorator | `src/crewai_template/tools/` |
 | 🔎 | `SerperDevTool` web search wired into the researcher | `crew.py:researcher` |
 | 📚 | `TextFileKnowledgeSource` from `knowledge/` with explicit embedder | `crew.py:crew` |
@@ -100,6 +100,17 @@ that runs the crew, gates on output length, then branches:
 docker compose run --rm crew python examples/flow/article_flow.py
 ```
 
+`@persist` saves the flow's state to `db/flow_states.db` after every step, so
+you can look at a run after it ends. The run prints its flow id; list what it
+saved with:
+
+```bash
+docker compose run --rm crew crewai flow states <flow-id> --db db/flow_states.db
+```
+
+See [`examples/flow/README.md`](examples/flow/README.md) for reading a single
+saved state.
+
 ## CLI cheatsheet
 
 All commands run **inside the container** (`docker compose run --rm crew …`):
@@ -115,6 +126,8 @@ All commands run **inside the container** (`docker compose run --rm crew …`):
 | `crewai reset-memories --all` | Wipe short/long/entity memory |
 | `crewai chat` | Interactive REPL with the crew |
 | `crewai flow plot` | Render the flow as an HTML graph |
+| `crewai flow states <flow-id> --db db/flow_states.db` | List the states a flow run saved, oldest first |
+| `crewai flow state <flow-id> <record-id> --db db/flow_states.db` | Print one saved state |
 
 ## Tests
 
