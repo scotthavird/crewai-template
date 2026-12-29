@@ -162,19 +162,16 @@ class CrewaiTemplate:
 
 
 # ── MCP integration (uncomment to enable) ────────────────────────────────
-# Pull tools from any MCP server (stdio, SSE, or streamable HTTP) and pass
-# them into an agent. Three transports, same adapter:
+# Give an agent the tools of any MCP server through its `mcps` field. crewAI
+# manages the connection, so there is no adapter to open or close.
 #
-# from crewai_tools import MCPServerAdapter
-# from mcp import StdioServerParameters
+# from crewai.mcp import MCPServerStdio
 #
-# server_params = StdioServerParameters(
-#     command="uvx",
-#     args=["pubmedmcp@0.1.3"],
-#     env={**os.environ},
-# )
-# with MCPServerAdapter(server_params) as mcp_tools:
-#     researcher = Agent(role="…", goal="…", backstory="…", tools=mcp_tools)
+# In `researcher` above, add to Agent(...):
 #
-# See https://docs.crewai.com/mcp/overview for SSE / streamable-HTTP examples
-# and the `mcp_server_params = [...]` class attribute for declarative wiring.
+#     mcps=[MCPServerStdio(command="uvx", args=["--with", "mcp<2", "pubmedmcp@0.1.3"])],
+#
+# (This server needs `mcp<2`: it crashes on startup with mcp 2.x.)
+# The server doesn't inherit your API keys; pass the ones it needs with `env={...}`.
+# Remote servers use MCPServerHTTP or MCPServerSSE from the same module.
+# See https://docs.crewai.com/mcp/overview

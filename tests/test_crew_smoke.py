@@ -40,6 +40,19 @@ def test_crew_assembles(monkeypatch, keys, models):
     assert crew.memory is True
 
 
+def test_agent_keeps_mcp_server_config(monkeypatch):
+    """The commented MCP example in crew.py builds. No server starts until the agent runs."""
+    from crewai import Agent
+    from crewai.mcp import MCPServerStdio
+
+    monkeypatch.setenv("OPENAI_API_KEY", "dummy")
+    server = MCPServerStdio(command="uvx", args=["--with", "mcp<2", "pubmedmcp@0.1.3"])
+
+    agent = Agent(role="r", goal="g", backstory="b", llm=f"openai/{FALLBACK}", mcps=[server])
+
+    assert agent.mcps == [server]
+
+
 @pytest.mark.integration
 @pytest.mark.skipif(
     os.getenv("RUN_INTEGRATION") != "1" or not os.getenv("OPENAI_API_KEY"),
