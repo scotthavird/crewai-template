@@ -169,8 +169,9 @@ class CrewaiTemplate:
 #
 # In `researcher` above, add to Agent(...):
 #
-#     mcps=[MCPServerStdio(command="uvx", args=["pubmedmcp@0.1.3"])],
+#     mcps=[MCPServerStdio(command="uvx", args=["--with", "mcp<2", "pubmedmcp@0.1.3"])],
 #
+# (This server needs `mcp<2`: it crashes on startup with mcp 2.x.)
 # The server doesn't inherit your API keys; pass the ones it needs with `env={...}`.
 # Remote servers use MCPServerHTTP or MCPServerSSE from the same module.
 # See https://docs.crewai.com/mcp/overview

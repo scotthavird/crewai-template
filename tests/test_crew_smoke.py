@@ -46,7 +46,7 @@ def test_agent_keeps_mcp_server_config(monkeypatch):
     from crewai.mcp import MCPServerStdio
 
     monkeypatch.setenv("OPENAI_API_KEY", "dummy")
-    server = MCPServerStdio(command="uvx", args=["pubmedmcp@0.1.3"])
+    server = MCPServerStdio(command="uvx", args=["--with", "mcp<2", "pubmedmcp@0.1.3"])
 
     agent = Agent(role="r", goal="g", backstory="b", llm=f"openai/{FALLBACK}", mcps=[server])
 
