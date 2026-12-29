@@ -17,7 +17,6 @@ from __future__ import annotations
 import logging
 import sys
 import warnings
-from datetime import datetime
 
 # Importing this module auto-registers the ConsoleListener event listener.
 from crewai_template import observability  # noqa: F401
@@ -32,7 +31,7 @@ warnings.filterwarnings("ignore", category=SyntaxWarning, module="pysbd")
 def run() -> object:
     """Run one kickoff. Topic defaults to 'OpenCV', or pass `crewai run -- <topic>`."""
     topic = sys.argv[1] if len(sys.argv) > 1 else "OpenCV"
-    inputs = {"topic": topic, "current_year": str(datetime.now().year)}
+    inputs = {"topic": topic}
     logger.info("kickoff inputs: %s", inputs)
     # Alternatives:
     #   await CrewaiTemplate().crew().kickoff_async(inputs=inputs)

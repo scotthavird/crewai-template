@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 
+JSON_NOT_TABULAR = "• Not available for this JSON: pass a list of objects, a list of values, or CSV\n"
+
 class DataAnalyzerInput(BaseModel):
     """Input schema for DataAnalyzerTool."""
     data: str = Field(..., description="Data to analyze (JSON, CSV format, or structured text)")
@@ -31,24 +33,11 @@ class DataAnalyzerTool(BaseTool):
     args_schema: Type[BaseModel] = DataAnalyzerInput
 
     def _run(self, data: str, analysis_type: str = "summary", focus_area: Optional[str] = None) -> str:
-        """
-        Analyze data and return insights based on the specified analysis type.
-
-        Args:
-            data: The data to analyze (JSON, CSV, or structured text)
-            analysis_type: Type of analysis to perform
-            focus_area: Specific area to focus on
-
-        Returns:
-            Formatted analysis results with insights and recommendations
-        """
         try:
             logger.info(f"Starting {analysis_type} analysis on data")
 
-            # Parse the data
             parsed_data = self._parse_data(data)
 
-            # Perform analysis based on type
             if analysis_type == "summary":
                 result = self._generate_summary(parsed_data, focus_area)
             elif analysis_type == "trends":
@@ -82,12 +71,9 @@ Focus Area: {focus_area or 'General'}
             return error_msg
 
     def _parse_data(self, data: str) -> Dict[str, Any]:
-        """Parse input data into a structured format."""
         try:
-            # Try parsing as JSON first
             return {"type": "json", "content": json.loads(data)}
         except json.JSONDecodeError:
-            # Try parsing as CSV-like data
             lines = data.strip().split('\n')
             if len(lines) > 1 and (',' in lines[0] or '\t' in lines[0]):
                 separator = ',' if ',' in lines[0] else '\t'
@@ -98,15 +84,47 @@ Focus Area: {focus_area or 'General'}
                         rows.append([cell.strip() for cell in line.split(separator)])
                 return {"type": "table", "headers": headers, "rows": rows}
             else:
-                # Treat as unstructured text
                 return {"type": "text", "content": data}
 
+    def _tabulate(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        """Turn a JSON list of objects or plain values into a table; return anything else unchanged."""
+        content = data.get("content")
+        if data["type"] != "json" or not isinstance(content, list) or not content:
+            return data
+        if all(isinstance(item, dict) for item in content):
+            records = content
+        elif not any(isinstance(item, (dict, list)) for item in content):
+            records = [{"value": item} for item in content]
+        else:
+            return data
+        headers = list(dict.fromkeys(key for record in records for key in record))
+        rows = [
+            ["" if record.get(header) is None else str(record[header]) for header in headers]
+            for record in records
+        ]
+        return {"type": "table", "headers": headers, "rows": rows}
+
+    def _numeric_values(self, rows: List[List[str]], col_idx: int) -> List[float]:
+        values = []
+        for row in rows:
+            if col_idx < len(row):
+                try:
+                    values.append(float(row[col_idx]))
+                except ValueError:
+                    pass
+        return values
+
+    def _sentences(self, text: str) -> List[str]:
+        return [s.strip() for s in re.split(r'[.!?]+', text) if s.strip()]
+
     def _generate_summary(self, data: Dict[str, Any], focus_area: Optional[str]) -> str:
-        """Generate a comprehensive summary of the data."""
         if data["type"] == "json":
             content = data["content"]
             summary = f"📋 Data Summary:\n"
-            summary += f"• Data Type: JSON with {len(content)} top-level items\n"
+            if isinstance(content, (dict, list)):
+                summary += f"• Data Type: JSON with {len(content)} top-level items\n"
+            else:
+                summary += f"• Data Type: single JSON value ({json.dumps(content)})\n"
 
             if isinstance(content, dict):
                 summary += f"• Keys: {', '.join(list(content.keys())[:5])}\n"
@@ -141,42 +159,24 @@ Focus Area: {focus_area or 'General'}
         return summary
 
     def _analyze_trends(self, data: Dict[str, Any], focus_area: Optional[str]) -> str:
-        """Analyze trends in the data."""
+        data = self._tabulate(data)
         trends = "📈 Trend Analysis:\n\n"
 
         if data["type"] == "table":
             headers = data["headers"]
             rows = data["rows"]
 
-            # Look for numeric columns
-            numeric_cols = []
-            for i, header in enumerate(headers):
-                try:
-                    # Check if most values in this column are numeric
-                    numeric_count = 0
-                    for row in rows[:10]:  # Sample first 10 rows
-                        if i < len(row):
-                            try:
-                                float(row[i])
-                                numeric_count += 1
-                            except ValueError:
-                                pass
-                    if numeric_count > len(rows[:10]) * 0.5:  # More than 50% numeric
-                        numeric_cols.append((i, header))
-                except:
-                    pass
+            sample = rows[:10]
+            numeric_cols = [
+                (i, header)
+                for i, header in enumerate(headers)
+                if len(self._numeric_values(sample, i)) > len(sample) * 0.5  # More than 50% numeric
+            ]
 
             if numeric_cols:
                 trends += f"• Found {len(numeric_cols)} numeric columns for trend analysis\n"
                 for col_idx, col_name in numeric_cols[:3]:
-                    values = []
-                    for row in rows:
-                        if col_idx < len(row):
-                            try:
-                                values.append(float(row[col_idx]))
-                            except ValueError:
-                                pass
-
+                    values = self._numeric_values(rows, col_idx)
                     if len(values) > 1:
                         if values[-1] > values[0]:
                             trend_direction = "📈 Increasing"
@@ -203,17 +203,19 @@ Focus Area: {focus_area or 'General'}
             for word, count in top_words:
                 trends += f"  - {word}: {count} occurrences\n"
 
+        else:
+            trends += JSON_NOT_TABULAR
+
         return trends
 
     def _identify_patterns(self, data: Dict[str, Any], focus_area: Optional[str]) -> str:
-        """Identify patterns in the data."""
+        data = self._tabulate(data)
         patterns = "🔍 Pattern Analysis:\n\n"
 
         if data["type"] == "table":
             headers = data["headers"]
             rows = data["rows"]
 
-            # Look for patterns in categorical data
             for col_idx, header in enumerate(headers):
                 values = []
                 for row in rows:
@@ -233,23 +235,24 @@ Focus Area: {focus_area or 'General'}
         elif data["type"] == "text":
             content = data["content"]
 
-            # Look for repeated phrases
-            sentences = re.split(r'[.!?]+', content)
+            sentences = self._sentences(content)
             if len(sentences) > 1:
                 patterns += f"• Text structure: {len(sentences)} sentences detected\n"
 
-            # Look for common patterns
             if re.search(r'\d{4}-\d{2}-\d{2}', content):
                 patterns += "• Contains date patterns (YYYY-MM-DD format)\n"
-            if re.search(r'\b\d+%\b', content):
+            if re.search(r'\b\d+%', content):
                 patterns += "• Contains percentage values\n"
             if re.search(r'\$\d+', content):
                 patterns += "• Contains currency values\n"
 
+        else:
+            patterns += JSON_NOT_TABULAR
+
         return patterns
 
     def _calculate_statistics(self, data: Dict[str, Any], focus_area: Optional[str]) -> str:
-        """Calculate basic statistics for numeric data."""
+        data = self._tabulate(data)
         stats = "📊 Statistical Analysis:\n\n"
 
         if data["type"] == "table":
@@ -257,14 +260,7 @@ Focus Area: {focus_area or 'General'}
             rows = data["rows"]
 
             for col_idx, header in enumerate(headers):
-                values = []
-                for row in rows:
-                    if col_idx < len(row):
-                        try:
-                            values.append(float(row[col_idx]))
-                        except ValueError:
-                            pass
-
+                values = self._numeric_values(rows, col_idx)
                 if len(values) > 0:
                     avg = sum(values) / len(values)
                     min_val = min(values)
@@ -278,59 +274,38 @@ Focus Area: {focus_area or 'General'}
         elif data["type"] == "text":
             content = data["content"]
             words = content.split()
-            sentences = re.split(r'[.!?]+', content)
+            sentences = self._sentences(content)
 
             stats += f"• Text Statistics:\n"
             stats += f"  - Words: {len(words)}\n"
-            stats += f"  - Sentences: {len([s for s in sentences if s.strip()])}\n"
+            stats += f"  - Sentences: {len(sentences)}\n"
             stats += f"  - Avg words per sentence: {len(words) / max(len(sentences), 1):.1f}\n"
             stats += f"  - Characters: {len(content)}\n"
+
+        else:
+            stats += JSON_NOT_TABULAR
 
         return stats
 
     def _extract_insights(self, data: Dict[str, Any], focus_area: Optional[str]) -> str:
-        """Extract actionable insights from the data."""
-        insights = "💡 Key Insights & Recommendations:\n\n"
-
-        # Combine multiple analysis types for comprehensive insights
-        summary = self._generate_summary(data, focus_area)
-        trends = self._analyze_trends(data, focus_area)
-        patterns = self._identify_patterns(data, focus_area)
-
-        insights += "🔍 Data Overview:\n"
-        if data["type"] == "table":
-            insights += f"• Structured dataset with {len(data['rows'])} records\n"
-            insights += f"• {len(data['headers'])} attributes available for analysis\n"
-        elif data["type"] == "json":
-            insights += "• JSON data structure detected - good for API integration\n"
-        else:
-            insights += "• Unstructured text data - suitable for NLP analysis\n"
-
-        insights += "\n🎯 Actionable Recommendations:\n"
-        insights += "• Consider visualizing numeric trends with charts\n"
-        insights += "• Look for correlations between different data points\n"
-        insights += "• Validate data quality and handle missing values\n"
-
-        if focus_area:
-            insights += f"• Deep dive into {focus_area} for specialized insights\n"
-
-        return insights
+        return "💡 Key Insights:\n\n" + "\n".join([
+            self._generate_summary(data, focus_area),
+            self._analyze_trends(data, focus_area),
+            self._identify_patterns(data, focus_area),
+        ])
 
     def _analyze_focus_area(self, data: Dict[str, Any], focus_area: str) -> str:
-        """Analyze data with specific focus on a particular area."""
         focus_analysis = ""
         focus_lower = focus_area.lower()
 
         if data["type"] == "text":
             content = data["content"].lower()
             if focus_lower in content:
-                # Count mentions and extract context
                 mentions = content.count(focus_lower)
                 focus_analysis += f"• '{focus_area}' mentioned {mentions} times in the text\n"
 
-                # Extract sentences containing the focus area
-                sentences = re.split(r'[.!?]+', data["content"])
-                relevant_sentences = [s.strip() for s in sentences if focus_lower in s.lower()][:3]
+                sentences = self._sentences(data["content"])
+                relevant_sentences = [s for s in sentences if focus_lower in s.lower()][:3]
                 if relevant_sentences:
                     focus_analysis += "• Relevant context:\n"
                     for sentence in relevant_sentences:
@@ -338,7 +313,6 @@ Focus Area: {focus_area or 'General'}
 
         elif data["type"] == "table":
             headers = data["headers"]
-            # Look for columns related to focus area
             relevant_cols = [h for h in headers if focus_lower in h.lower()]
             if relevant_cols:
                 focus_analysis += f"• Found relevant columns: {', '.join(relevant_cols)}\n"

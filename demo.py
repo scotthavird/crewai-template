@@ -15,7 +15,6 @@ Or direct execution:
 
 import os
 import sys
-from datetime import datetime
 
 # Add src to path for imports
 sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
@@ -28,7 +27,6 @@ except ImportError:
     sys.exit(1)
 
 def print_header():
-    """Print the demo header with ASCII art."""
     print("""
 🚀 ===================================================== 🚀
    ____                    _    ___   _____
@@ -45,7 +43,6 @@ def print_header():
 """)
 
 def show_menu():
-    """Display the interactive menu."""
     print("🎯 Choose your AI crew mission:")
     print()
     print("1. 🔬 Technology Research (OpenCV Analysis)")
@@ -60,70 +57,53 @@ def show_menu():
     print()
 
 def get_demo_config(choice):
-    """Get configuration based on user choice."""
     configs = {
         "1": {
             "name": "Technology Research",
             "inputs": {
                 "topic": "OpenCV Computer Vision Library",
                 "focus_areas": "latest features, performance improvements, real-world applications",
-                "analysis_depth": "comprehensive",
-                "current_year": str(datetime.now().year)
             }
         },
         "2": {
             "name": "Market Analysis",
             "inputs": {
                 "topic": "Electric Vehicle Market Trends",
-                "industry": "Automotive",
-                "region": "Global",
-                "timeframe": "2024-2026",
-                "focus_areas": "market growth, key players, adoption barriers, opportunities",
-                "current_year": str(datetime.now().year)
+                "focus_areas": "global market growth 2024-2026, key players, adoption barriers, opportunities"
             }
         },
         "3": {
             "name": "Business Intelligence",
             "inputs": {
                 "topic": "AI Startup Ecosystem",
-                "analysis_type": "business intelligence",
-                "focus_areas": "funding trends, successful companies, market gaps, investment opportunities",
-                "current_year": str(datetime.now().year)
+                "focus_areas": "funding trends, successful companies, market gaps, investment opportunities"
             }
         },
         "4": {
             "name": "Content Strategy",
             "inputs": {
                 "topic": "Social Media Marketing for B2B SaaS",
-                "content_type": "strategy development",
-                "target_audience": "business decision makers",
-                "focus_areas": "platform selection, content formats, engagement tactics, ROI measurement",
-                "current_year": str(datetime.now().year)
+                "focus_areas": "reaching business decision makers, platform selection, content formats, engagement tactics, ROI measurement"
             }
         },
         "5": {
             "name": "Technical Analysis",
             "inputs": {
                 "topic": "Cloud Architecture Best Practices",
-                "technical_focus": "scalability and security",
-                "focus_areas": "microservices, containerization, security patterns, cost optimization",
-                "current_year": str(datetime.now().year)
+                "focus_areas": "scalability, microservices, containerization, security patterns, cost optimization"
             }
         },
         "6": {
             "name": "Innovation Research",
             "inputs": {
                 "topic": "Quantum Computing Applications",
-                "research_type": "emerging technology",
-                "focus_areas": "practical applications, current limitations, future potential, investment landscape",
-                "current_year": str(datetime.now().year)
+                "focus_areas": "practical applications, current limitations, future potential, investment landscape"
             }
         }
     }
     return configs.get(choice)
 
 def run_custom_demo():
-    """Run a custom demo with user-provided topic."""
     print("🌟 Custom Topic Analysis")
     print("=" * 30)
 
@@ -138,16 +118,13 @@ def run_custom_demo():
         "name": "Custom Analysis",
         "inputs": {
             "topic": topic,
-            "focus_areas": focus_areas or "comprehensive analysis",
-            "analysis_depth": "detailed",
-            "current_year": str(datetime.now().year)
+            "focus_areas": focus_areas or "comprehensive analysis"
         }
     }
 
     return config
 
 def show_help():
-    """Show help information."""
     print("""
 🔍 CrewAI Template Demo Help
 ============================
@@ -188,20 +165,14 @@ Press Enter to return to the menu...
     input()
 
 def run_demo(config):
-    """Run the selected demo configuration."""
-    if not config:
-        return
-
     print(f"\n🚀 Starting {config['name']}...")
     print("=" * 50)
     print(f"📊 Topic: {config['inputs']['topic']}")
-    if 'focus_areas' in config['inputs']:
-        print(f"🎯 Focus: {config['inputs']['focus_areas']}")
+    print(f"🎯 Focus: {config['inputs']['focus_areas']}")
     print("⏱️  This may take a few minutes...")
     print()
 
     try:
-        # Initialize and run the crew
         crew = CrewaiTemplate().crew()
         result = crew.kickoff(inputs=config['inputs'])
 
@@ -222,7 +193,6 @@ def run_demo(config):
         return None
 
 def main():
-    """Main demo loop."""
     print_header()
 
     while True:

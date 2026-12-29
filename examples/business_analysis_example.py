@@ -4,9 +4,9 @@ Business Analysis Example - CrewAI Template
 ============================================
 
 Demonstrates passing a richer input dict to the same `CrewaiTemplate` crew.
-The default YAML configs only interpolate `{topic}` and `{current_year}`, so
-the extra keys (industry, region, timeframe, focus_areas, …) are forwarded
-to the crew but ignored by the prompt templates. They're included here as a
+The default YAML configs only interpolate `{topic}`, `{focus_areas}` and
+`{current_year}`, so the extra keys (industry, region, timeframe, …) are
+forwarded to the crew but ignored by the prompt templates. They're included here as a
 template for projects that extend the YAML to reference them.
 
 Usage (Docker):
@@ -15,26 +15,19 @@ Usage (Docker):
 
 import os
 import sys
+from pathlib import Path
 
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
-
-from datetime import datetime
 
 from crewai_template.crew import CrewaiTemplate
 
 
 def run_business_analysis():
-    """
-    Run a business analysis crew focused on market research and strategic planning.
-    """
-
-    # Configuration for business analysis
     inputs = {
         'topic': 'Electric Vehicle Charging Infrastructure',
         'industry': 'Automotive/Energy',
         'region': 'North America',
         'timeframe': '2024-2026',
-        'current_year': str(datetime.now().year),
         'analysis_depth': 'comprehensive',
         'focus_areas': 'market size, key players, growth opportunities, regulatory landscape'
     }
@@ -46,7 +39,6 @@ def run_business_analysis():
     print("-" * 60)
 
     try:
-        # Initialize and run the crew
         crew = CrewaiTemplate().crew()
         result = crew.kickoff(inputs=inputs)
 
@@ -60,14 +52,10 @@ def run_business_analysis():
         return None
 
 def run_competitive_analysis():
-    """
-    Example configuration for competitive analysis.
-    """
     inputs = {
         'topic': 'AI-Powered Customer Service Platforms',
         'competitors': 'Zendesk, Salesforce Service Cloud, Intercom',
         'analysis_type': 'competitive landscape',
-        'current_year': str(datetime.now().year),
         'focus_areas': 'features, pricing, market position, strengths, weaknesses'
     }
 
@@ -75,19 +63,27 @@ def run_competitive_analysis():
     return CrewaiTemplate().crew().kickoff(inputs=inputs)
 
 def run_product_research():
-    """
-    Example configuration for product research and development insights.
-    """
     inputs = {
         'topic': 'Smart Home Security Systems',
         'research_type': 'product development',
         'target_market': 'homeowners aged 25-55',
-        'current_year': str(datetime.now().year),
         'focus_areas': 'user needs, technology trends, feature requirements, pricing strategy'
     }
 
     print("🔬 Starting Product Research...")
     return CrewaiTemplate().crew().kickoff(inputs=inputs)
+
+def run_all():
+    for name, run in (
+        ("market", run_business_analysis),
+        ("competitive", run_competitive_analysis),
+        ("product", run_product_research),
+    ):
+        # Every run writes report.md, so move it aside before the next one.
+        if run() is not None:
+            report = Path("report.md").replace(f"report_{name}.md")
+            print(f"📄 Report kept as: {report}")
+        print("\n" + "=" * 60)
 
 if __name__ == "__main__":
     print("🎯 CrewAI Business Analysis Examples")
@@ -95,7 +91,6 @@ if __name__ == "__main__":
     print("🐳 Docker Command: docker compose run --rm crew python examples/business_analysis_example.py")
     print()
 
-    # Ask user which example to run
     print("\nSelect an analysis type:")
     print("1. Market Analysis (Electric Vehicle Charging)")
     print("2. Competitive Analysis (AI Customer Service)")
@@ -112,11 +107,7 @@ if __name__ == "__main__":
         run_product_research()
     elif choice == "4":
         print("\n🚀 Running all examples...")
-        run_business_analysis()
-        print("\n" + "="*60)
-        run_competitive_analysis()
-        print("\n" + "="*60)
-        run_product_research()
+        run_all()
     else:
         print("❌ Invalid choice. Running default market analysis...")
         run_business_analysis()

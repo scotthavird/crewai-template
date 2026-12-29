@@ -1,10 +1,10 @@
 #!/bin/bash
+set -e
 
 # Set proper locale for handling UTF-8 characters
 export LC_ALL=C
 export LANG=C
 
-# Check if a project name was provided
 if [ "$#" -ne 1 ]; then
     echo "Usage: $0 your_project_name"
     echo "Example: $0 my_awesome_project"
@@ -12,73 +12,70 @@ if [ "$#" -ne 1 ]; then
 fi
 
 PROJECT_NAME=$1
+if ! [[ "$PROJECT_NAME" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+    echo "❌ '$PROJECT_NAME' is not a valid Python package name (letters, digits and _ only)."
+    exit 1
+fi
+if [ -d "src/crewai_template" ] && [ -e "src/$PROJECT_NAME" ]; then
+    echo "❌ src/$PROJECT_NAME already exists. Choose another name."
+    exit 1
+fi
+
+# Escape a value for the replacement half of sed's s/…/…/.
+sed_escape() { printf '%s' "$1" | sed 's/[&/\]/\\&/g'; }
+# The same, for a value that goes inside a double-quoted TOML string.
+toml_escape() { sed_escape "$(printf '%s' "$1" | sed 's/[\"]/\\&/g')"; }
+
 PROJECT_NAME_PASCAL=$(echo "$PROJECT_NAME" | perl -pe 's/(^|_)./uc($&)/ge;s/_//g')
 
 echo "🚀 Setting up your project: $PROJECT_NAME"
 
-# Rename files and directories
 echo "📁 Renaming directories..."
 if [ -d "src/crewai_template" ]; then
-    mkdir -p "src/$PROJECT_NAME"
-    cp -r src/crewai_template/* "src/$PROJECT_NAME/"
-    rm -r src/crewai_template
+    mv src/crewai_template "src/$PROJECT_NAME"
 fi
 
-# Replace occurrences in files
 echo "📝 Updating file contents..."
 find . -type f -not -path '*/\.*' -not -path '*/venv/*' -not -name 'setup.sh' -exec sed -i.bak "s/crewai_template/$PROJECT_NAME/g" {} +
 find . -type f -not -path '*/\.*' -not -path '*/venv/*' -not -name 'setup.sh' -exec sed -i.bak "s/CrewaiTemplate/$PROJECT_NAME_PASCAL/g" {} +
 
-# Update README.md with project details
 echo "📝 Updating README.md..."
 if [ -f "README.md" ]; then
-    # Update title only
-    sed -i.bak "s/# CrewAI Template/# $PROJECT_NAME_PASCAL/" README.md
-
-    # If project description was provided, update it in README
-    if [ ! -z "$PROJECT_DESCRIPTION" ]; then
-        sed -i.bak "2a\\\\n$PROJECT_DESCRIPTION\\n" README.md
-    fi
+    sed -i.bak "s/^# crewAI Template/# $PROJECT_NAME_PASCAL/" README.md
 fi
 
 # Clean up backup files
 find . -name "*.bak" -type f -delete
 
-# Update pyproject.toml with basic info
-echo "📦 Updating project metadata..."
-sed -i.bak "s/name = \"crewai_template\"/name = \"$PROJECT_NAME\"/" pyproject.toml
-sed -i.bak "s/CrewaiTemplate/$PROJECT_NAME_PASCAL/" pyproject.toml
-rm pyproject.toml.bak
-
 echo "✨ Initial setup complete!"
 echo
 
-# Interactive project details update
 echo "📝 Let's update your project details:"
 echo
 
-read -p "Enter project description (press Enter to skip): " PROJECT_DESCRIPTION
+read -r -p "Enter project description (press Enter to skip): " PROJECT_DESCRIPTION
 if [ ! -z "$PROJECT_DESCRIPTION" ]; then
-    sed -i.bak "s/description = \".*\"/description = \"$PROJECT_DESCRIPTION\"/" pyproject.toml
+    sed -i.bak "s/description = \".*\"/description = \"$(toml_escape "$PROJECT_DESCRIPTION")\"/" pyproject.toml
     rm pyproject.toml.bak
 fi
 
 echo "Enter author details:"
-read -p "Name (press Enter to skip): " AUTHOR_NAME
-read -p "Email (press Enter to skip): " AUTHOR_EMAIL
+read -r -p "Name (press Enter to skip): " AUTHOR_NAME
+read -r -p "Email (press Enter to skip): " AUTHOR_EMAIL
 
+NAME_TOML=$(toml_escape "$AUTHOR_NAME")
+EMAIL_TOML=$(toml_escape "$AUTHOR_EMAIL")
 if [ ! -z "$AUTHOR_NAME" ] || [ ! -z "$AUTHOR_EMAIL" ]; then
     if [ -z "$AUTHOR_EMAIL" ]; then
-        sed -i.bak "s/authors = \[.*\]/authors = [{ name = \"$AUTHOR_NAME\" }]/" pyproject.toml
+        sed -i.bak "s/authors = \[.*\]/authors = [{ name = \"$NAME_TOML\" }]/" pyproject.toml
     elif [ -z "$AUTHOR_NAME" ]; then
-        sed -i.bak "s/authors = \[.*\]/authors = [{ email = \"$AUTHOR_EMAIL\" }]/" pyproject.toml
+        sed -i.bak "s/authors = \[.*\]/authors = [{ email = \"$EMAIL_TOML\" }]/" pyproject.toml
     else
-        sed -i.bak "s/authors = \[.*\]/authors = [{ name = \"$AUTHOR_NAME\", email = \"$AUTHOR_EMAIL\" }]/" pyproject.toml
+        sed -i.bak "s/authors = \[.*\]/authors = [{ name = \"$NAME_TOML\", email = \"$EMAIL_TOML\" }]/" pyproject.toml
     fi
     rm pyproject.toml.bak
 fi
 
-# Prompt for README update
 echo
 echo "📚 Would you like to update the README.md now? (y/N)"
 read -r response
@@ -100,7 +97,6 @@ echo "1. Review pyproject.toml if you need to make additional changes"
 echo "2. Copy .env.example to .env and add your API keys"
 echo "3. Start developing your AI crew!"
 
-# Environment Setup
 echo
 echo "📄 Would you like to set up your environment file now? (y/N)"
 read -r response
@@ -112,9 +108,9 @@ if [[ "$response" =~ ^([yY][eE][sS]|[yY])+$ ]]; then
         echo "Would you like to add your OpenAI API key now? (y/N)"
         read -r api_response
         if [[ "$api_response" =~ ^([yY][eE][sS]|[yY])+$ ]]; then
-            read -p "Enter your OpenAI API key: " API_KEY
+            read -r -p "Enter your OpenAI API key: " API_KEY
             if [ ! -z "$API_KEY" ]; then
-                sed -i.bak "s/OPENAI_API_KEY=.*/OPENAI_API_KEY=$API_KEY/" .env
+                sed -i.bak "s/OPENAI_API_KEY=.*/OPENAI_API_KEY=$(sed_escape "$API_KEY")/" .env
                 rm .env.bak
                 echo "✅ API key added to .env"
             fi
@@ -126,7 +122,6 @@ if [[ "$response" =~ ^([yY][eE][sS]|[yY])+$ ]]; then
     fi
 fi
 
-# Prompt to start Docker
 echo
 echo "🐳 Would you like to start the Docker container now? (y/N)"
 read -r response

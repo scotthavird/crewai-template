@@ -14,7 +14,7 @@ class WebScraperInput(BaseModel):
     url: str = Field(..., description="The URL to scrape content from")
     max_content_length: Optional[int] = Field(
         default=5000,
-        description="Maximum content length to return (default: 5000 characters)"
+        description="Maximum content length to return (default: 5000 characters; null for no limit)"
     )
     extract_links: Optional[bool] = Field(
         default=False,
@@ -30,18 +30,7 @@ class WebScraperTool(BaseTool):
     )
     args_schema: Type[BaseModel] = WebScraperInput
 
-    def _run(self, url: str, max_content_length: int = 5000, extract_links: bool = False) -> str:
-        """
-        Scrape content from a web page and return clean text.
-
-        Args:
-            url: The URL to scrape
-            max_content_length: Maximum length of content to return
-            extract_links: Whether to extract links from the page
-
-        Returns:
-            Formatted string with scraped content and optionally links
-        """
+    def _run(self, url: str, max_content_length: Optional[int] = 5000, extract_links: bool = False) -> str:
         try:
             # Add delay to be respectful to servers
             time.sleep(1)
@@ -56,25 +45,20 @@ class WebScraperTool(BaseTool):
 
             soup = BeautifulSoup(response.content, 'html.parser')
 
-            # Remove script and style elements
             for script in soup(["script", "style", "nav", "footer", "header"]):
                 script.decompose()
 
-            # Get text content
             text = soup.get_text()
 
-            # Clean up text
             lines = (line.strip() for line in text.splitlines())
             chunks = (phrase.strip() for line in lines for phrase in line.split("  "))
             text = ' '.join(chunk for chunk in chunks if chunk)
 
-            # Truncate if necessary
-            if len(text) > max_content_length:
+            if max_content_length is not None and len(text) > max_content_length:
                 text = text[:max_content_length] + "..."
 
             result = f"Content from {url}:\n\n{text}"
 
-            # Extract links if requested
             if extract_links:
                 links = []
                 for link in soup.find_all('a', href=True):

@@ -1,3 +1,4 @@
+import re
 from typing import Tuple
 
 from pydantic import BaseModel, Field
@@ -17,8 +18,8 @@ class AnalysisReport(BaseModel):
 
 def ensure_markdown_report(result) -> Tuple[bool, str]:
     text = (getattr(result, "raw", None) or str(result)) or ""
-    if "# " not in text:
-        return False, "Report must include at least one '# ' markdown heading."
+    if not re.search(r"^# \S", text, re.MULTILINE):
+        return False, "Report must include a top-level '# ' markdown heading."
     if len(text) < 200:
         return False, f"Report is too short ({len(text)} chars). Expand to ≥200 chars."
     return True, text

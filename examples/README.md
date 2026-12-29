@@ -71,9 +71,7 @@ This directory contains exciting examples showcasing the power and versatility o
 ```python
 inputs = {
     'topic': 'Your Research Topic',
-    'focus_area': 'Specific area to analyze',
-    'depth': 'comprehensive',  # or 'basic', 'detailed'
-    'current_year': '2025'
+    'focus_areas': 'Specific areas to analyze'
 }
 ```
 

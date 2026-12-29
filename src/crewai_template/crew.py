@@ -21,7 +21,6 @@ Showcased patterns (top-to-bottom):
 from __future__ import annotations
 
 import os
-import uuid
 from datetime import datetime
 
 from crewai import LLM, Agent, Crew, Process, Task
@@ -48,7 +47,7 @@ class CrewaiTemplate:
     @before_kickoff
     def _prep(self, inputs: dict) -> dict:
         inputs.setdefault("current_year", str(datetime.now().year))
-        inputs.setdefault("run_id", uuid.uuid4().hex[:8])
+        inputs.setdefault("focus_areas", "the most important aspects of the topic")
         return inputs
 
     @after_kickoff
