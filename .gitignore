@@ -10,6 +10,7 @@ __pycache__/
 # Runtime artifacts
 db/
 report.md
+report_*.md
 trained.json
 trained_agents_data.json
 training_data.json

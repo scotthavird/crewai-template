@@ -1,6 +1,6 @@
 research_task:
   description: >
-    Research {topic} as of {current_year}.
+    Research {topic} as of {current_year}. Focus on: {focus_areas}.
     1. Use the web search tool to find primary sources.
     2. Use the web scraper tool on the 2–3 most promising URLs to extract
        detail beyond the search snippet.
@@ -22,7 +22,7 @@ analysis_task:
     Read the researcher's notes about {topic}. Extract 3–5 high-confidence
     findings (each with a confidence score in [0,1] and supporting evidence
     pulled verbatim from the researcher's output) and 2–4 actionable
-    recommendations.
+    recommendations. Prioritise findings about: {focus_areas}.
 
     Hard constraints:
     - Confidence must reflect evidence quality. One source = ≤0.6.

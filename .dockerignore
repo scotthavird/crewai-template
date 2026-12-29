@@ -1,0 +1,11 @@
+# Keep secrets out of the image: compose passes .env at run time.
+**/.env
+**/.env.*
+!.env.example
+
+.git
+**/__pycache__
+**/.venv
+**/venv
+db
+report*.md

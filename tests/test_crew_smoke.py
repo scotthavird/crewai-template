@@ -40,6 +40,29 @@ def test_crew_assembles(monkeypatch, keys, models):
     assert crew.memory is True
 
 
+@pytest.mark.parametrize(
+    ("inputs", "expected"),
+    [
+        pytest.param({"topic": "EVs", "focus_areas": "battery pricing"}, "battery pricing", id="given"),
+        pytest.param({"topic": "EVs"}, "the most important aspects of the topic", id="default"),
+    ],
+)
+def test_focus_areas_reach_the_prompts(monkeypatch, inputs, expected):
+    from crewai_template.crew import CrewaiTemplate
+
+    monkeypatch.setenv("MODEL", f"openai/{FALLBACK}")
+    monkeypatch.setenv("OPENAI_API_KEY", "dummy")
+    crew = CrewaiTemplate().crew()
+
+    # What kickoff does before the first LLM call.
+    for callback in crew.before_kickoff_callbacks:
+        inputs = callback(inputs)
+    crew._interpolate_inputs(inputs)
+
+    assert f"Focus on: {expected}." in crew.tasks[0].description
+    assert f"Prioritise findings about: {expected}." in crew.tasks[1].description
+
+
 def test_agent_keeps_mcp_server_config(monkeypatch):
     """The commented MCP example in crew.py builds. No server starts until the agent runs."""
     from crewai import Agent
