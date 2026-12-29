@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/scotthavird/crewai-template/actions/workflows/ci.yml/badge.svg)](https://github.com/scotthavird/crewai-template/actions/workflows/ci.yml)
 
-**Last tested with crewAI 1.15.54** (2026-12-23). CI re-tests against the newest
+**Last tested with crewAI 1.15.56** (2026-12-28). CI re-tests against the newest
 release every week and opens an issue if it breaks.
 
 An opinionated, modern starter for **crewAI 1.15+**. Clone, set an API key,
@@ -27,7 +27,7 @@ with the patterns you'd otherwise spend a week stitching from the docs:
 | 🛡️ | Function `guardrail=` with retries on the report task | `crew.py:report_task` |
 | ⚡ | `async_execution=True` for intra-crew parallelism | `crew.py:research_task` |
 | 📡 | Console `EventListener` printing task start/complete | `src/crewai_template/observability.py` |
-| 🔌 | Commented MCP block (stdio transport, ready to enable) | `crew.py` (bottom) |
+| 🔌 | Commented MCP example using the agent's `mcps` field (stdio server, ready to enable) | `crew.py` (bottom) |
 | ✅ | `pytest` suite (tools, guardrails, every provider path, gated live run) + weekly CI | `tests/`, `.github/workflows/ci.yml` |
 
 Everything runs inside Docker so the experience is identical on any machine.
@@ -156,7 +156,7 @@ Then customise:
 
 These are commented out in the template — flip them on when you need them:
 
-- **MCP servers** — `MCPServerAdapter` block in `crew.py` (stdio / SSE / streamable-HTTP)
+- **MCP servers** — set `mcps=[...]` on an agent with crewAI's built-in client (stdio / SSE / streamable HTTP); example at the bottom of `crew.py`
 - **OpenTelemetry** — uncomment `OTEL_*` in `.env.example`, `pip install openinference-instrumentation-crewai`, register in `observability.py`
 - **Phoenix / Langfuse / AgentOps** — env vars listed in `.env.example`
 - **External memory** — `Mem0` / `Qdrant Edge` via `crewai.memory.external.external_memory.ExternalMemory`
