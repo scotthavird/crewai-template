@@ -62,7 +62,7 @@ class WebScraperTool(BaseTool):
             if extract_links:
                 links = []
                 for link in soup.find_all('a', href=True):
-                    href = link['href']
+                    href = str(link['href'])
                     link_text = link.get_text().strip()
                     if href.startswith('http') and link_text:
                         links.append(f"- {link_text}: {href}")
